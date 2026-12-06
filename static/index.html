@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Task Scheduler — Min-Heap Priority Queue</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <h1>Smart Task Scheduler</h1>
+        <p class="subtitle">Min-Heap Priority Queue + O(1) Hash Map Index</p>
+      </div>
+      <div class="complexity-pill">
+        <span>Peek <strong>O(1)</strong></span>
+        <span>Push / Pop / Update <strong>O(log n)</strong></span>
+      </div>
+    </header>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <section class="card next-card" aria-label="Most Urgent Task">
+      <div class="card-header">
+        <span class="section-label">Most Urgent Task (Heap Root · Index 0)</span>
+        <span id="task-count" class="count-badge">0 pending</span>
+      </div>
+      <div id="next-task-body" class="next-body">
+        <p class="empty-state">No pending tasks. Add a task below to get started.</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <span class="section-label">Add Task</span>
+      </div>
+      <form id="add-form" class="add-form">
+        <div class="field field-title">
+          <label for="title-input">Title</label>
+          <input id="title-input" type="text" placeholder="e.g. Submit DSA report" required>
+        </div>
+        <div class="field">
+          <label for="priority-input">Priority</label>
+          <select id="priority-input">
+            <option value="P1">P1 — Critical</option>
+            <option value="P2">P2 — High</option>
+            <option value="P3" selected>P3 — Medium</option>
+            <option value="P4">P4 — Low</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="deadline-input">Deadline (MM-DD or YYYY-MM-DD)</label>
+          <input id="deadline-input" type="text" placeholder="10-25 or 2026-10-25" required>
+        </div>
+        <div class="field field-submit">
+          <button type="submit" class="btn btn-primary">Add Task</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="grid-two">
+      <section class="card">
+        <div class="card-header">
+          <span class="section-label">Pending Queue (Sorted Urgency · O(n log n))</span>
+        </div>
+        <ul id="task-list" class="task-list"></ul>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <span class="section-label">Live Min-Heap &amp; Hash Map</span>
+        </div>
+        <div class="heap-section">
+          <h3>Array (`self.heap`)</h3>
+          <div id="heap-array" class="heap-array"></div>
+          <h3>Index Map (`self.pos`)</h3>
+          <div id="pos-map" class="pos-map"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
