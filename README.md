@@ -1,66 +1,75 @@
 # Smart Task Scheduler
 
-A Python task scheduler built around a custom Min-Heap priority queue and an index-tracking hash map, with both a command-line interface and a local web UI backed by JSON storage.
-
-## How it works
-
-Tasks are ordered by priority (`P1` = Critical down to `P4` = Low), with earlier deadlines (`MM-DD` or `YYYY-MM-DD`) breaking ties.
-
-Instead of Python's `heapq` alone, `MinHeap` keeps a `pos` dictionary (`task.id -> heap index`) updated on every swap, push, and pop. That makes arbitrary priority updates and deletions `O(log n)` without scanning the heap.
-
-### Complexity Comparison
-
-| Operation | Unsorted List | Sorted List | Min-Heap + Hash Map |
-| :--- | :--- | :--- | :--- |
-| Add | `O(1)` | `O(n)` | `O(log n)` |
-| View most urgent | `O(n)` | `O(1)` | `O(1)` |
-| Complete | `O(n)` | `O(1)` / `O(n)` | `O(log n)` |
-| Change priority | `O(n)` | `O(n)` | `O(log n)` |
-| Delete | `O(n)` | `O(n)` | `O(log n)` |
-| Show all in order | `O(n log n)` | `O(n)` | `O(n log n)` |
-
-An unsorted list gives fast inserts but forces an `O(n)` scan to find or complete the top task. A sorted list gives `O(1)` peeks, but inserting, deleting, or changing priorities requires shifting elements (`O(n)`). Keeping a Min-Heap paired with `pos` handles all of them in `O(log n)` while keeping `peek()` at `O(1)`.
+A clean, interactive Python command-line interface (CLI) for managing tasks by urgency using a custom **Priority Queue (Min-Heap)** backed by an **index-tracking hash map** and **JSON persistence**.
 
 ## Project Structure
 
-- `task.py`: `Task` class, comparison logic (`__lt__`), and dict serialization.
-- `heap.py`: 0-indexed `MinHeap` with `pos` map (`push`, `peek`, `pop`, `update_priority`, `delete`, `get_all_sorted`).
-- `storage.py`: `load_tasks` and `save_tasks` for `tasks.json` (handles missing or malformed files safely).
-- `manager.py`: `TaskManager` for input validation, heap operations, and persistence.
-- `main.py`: Interactive CLI loop.
-- `web.py` + `static/`: Standard-library HTTP server and frontend (`index.html`, `styles.css`, `app.js`) sharing the same `TaskManager` and `tasks.json`.
+- `task.py` — `Task` model with priority/deadline comparison (`__lt__`) and JSON serialization (`to_dict`, `from_dict`).
+- `heap.py` — 0-indexed `MinHeap` with an integrated `pos` hash map (`task.id -> heap index`) for `O(1)` lookup and `O(log n)` priority updates and deletions.
+- `storage.py` — Graceful JSON persistence (`load_tasks`, `save_tasks`) to `tasks.json`.
+- `manager.py` — `TaskManager` coordinating input validation, heap operations, and storage.
+- `main.py` — Interactive CLI loop with `> ` prompt.
 
-## Running the Project
+## Why a Min-Heap?
 
-Requires Python 3.10+ (no external packages needed).
+| Operation | Unsorted List | Sorted List | Min-Heap + Hash Map |
+| :--- | :--- | :--- | :--- |
+| Add | `O(1)` | `O(n)` | **`O(log n)`** |
+| View most urgent | `O(n)` | `O(1)` | **`O(1)`** |
+| Complete | `O(n)` | `O(1)` / `O(n)` | **`O(log n)`** |
+| Change priority | `O(n)` | `O(n)` | **`O(log n)`** |
+| Delete | `O(n)` | `O(n)` | **`O(log n)`** |
+| Show all in order | `O(n log n)` | `O(n)` | **`O(n log n)`** |
 
-### CLI
+- **Unsorted List**: Fast insertion (`O(1)`), but finding or completing the most urgent task requires scanning all `n` tasks (`O(n)`).
+- **Sorted List**: Fast `O(1)` peek, but inserting, updating priority, or deleting requires shifting elements (`O(n)`).
+- **Min-Heap + Hash Map**: Balances every core operation—`O(1)` peek at the root, `O(log n)` insertion, completion, priority updates, and arbitrary deletions via `pos` index tracking, plus `O(n log n)` non-destructive sorted listing.
+
+## Usage
+
+Run the scheduler from the project directory:
 
 ```bash
 python main.py
 ```
 
-Available commands:
+### Commands
 
-- `add <title> P<1-4> <deadline>` — add a task (e.g. `add Submit DSA report P1 10-25`)
-- `next` — show the most urgent task
-- `complete` — complete and remove the most urgent task
-- `priority <task_id> P<1-4>` — update a task's priority
-- `delete <task_id>` — delete a task by ID
-- `list` — list all pending tasks in urgency order
-- `help` — show command list
-- `exit` — save and quit
+| Command | Description |
+| :--- | :--- |
+| `add <title> P<1-4> <deadline>` | Add a task with priority `P1` (Critical) to `P4` (Low) and deadline (`MM-DD` or `YYYY-MM-DD`). |
+| `next` | Display the most urgent task in `O(1)`. |
+| `complete` | Mark and remove the most urgent task in `O(log n)`. |
+| `priority <task_id> P<1-4>` | Update a task's priority by ID in `O(log n)`. |
+| `delete <task_id>` | Delete a task by ID in `O(log n)`. |
+| `list` | Display all pending tasks in urgency order in `O(n log n)`. |
+| `help` | Print available commands. |
+| `exit` | Save tasks to `tasks.json` and exit cleanly. |
 
-### Web Interface
+### Example Session
 
-```bash
-python web.py
+```text
+Smart Task Scheduler (type 'help' for commands)
+> add Submit DSA report P1 10-25
+Added: [#1] [P1] Submit DSA report (due 10-25)
+> add Watch F1 qualifying P3 10-24
+Added: [#2] [P3] Watch F1 qualifying (due 10-24)
+> add Fix lab bug P1 10-23
+Added: [#3] [P1] Fix lab bug (due 10-23)
+> next
+Next: [P1] Fix lab bug (due 10-23)
+> complete
+Done: Fix lab bug
+> list
+[#1] [P1] Submit DSA report (due 10-25)
+[#2] [P3] Watch F1 qualifying (due 10-24)
+> exit
+Tasks saved. Goodbye.
 ```
-
-Then open `http://127.0.0.1:8000` in your browser. The web UI lets you add tasks, complete the top task, change priorities, delete tasks, and inspect the live `self.heap` array and `self.pos` map.
 
 ## Future Scope
 
-- Deadline reminders and overdue alerts
-- Automatic priority escalation as deadlines get closer
-- Recurring tasks and categories/tags
+- GUI / web front end for visual task boards
+- Deadline reminders and overdue notifications
+- Auto-priority escalation based on deadline closeness
+- Recurring tasks and task categories/tags
